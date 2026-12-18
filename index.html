@@ -21,10 +21,10 @@ button{background:var(--card);color:var(--fg);border:1px solid #8884;border-radi
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:40}.card{background:var(--card);color:var(--fg);border-radius:14px;padding:16px;max-width:560px;max-height:88vh;overflow:auto;width:calc(100% - 24px)}.card button{display:block;width:100%;margin:8px 0;padding:14px;font-size:16px}.er{padding:3px 0;font-size:14px}.lc{display:flex;gap:10px;margin:10px 0;font-size:13px}.lc canvas{max-width:45%;height:auto;border-radius:6px}
 #yes{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}#yes.on{display:flex;animation:yes 1.8s ease-out forwards}#yes svg{width:min(26vw,130px);height:auto;filter:drop-shadow(0 4px 14px #0007)}#yes .big{font:900 min(30vw,160px)/1 system-ui,sans-serif;color:#1fbf4a;text-shadow:0 4px 24px #000a,0 0 2px #fff}@keyframes yes{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.1)}28%{transform:scale(1)}60%{opacity:1}100%{opacity:0}}</style></head><body>
 <canvas id="c"></canvas>
-<div id="bar"><button id="oa">Open all</button><button id="ca">Close all</button><button id="rv">Reset view</button><button id="gm">🔎 I Spy</button><button id="cab">Cab</button><button id="ext">External</button><span id="t">Tap a roller door</span></div>
+<div id="bar"><button id="oa">Open all</button><button id="ca">Close all</button><button id="rv">Reset view</button><button id="zf">Zoom to fit</button><button id="gm">🔎 I Spy</button><button id="cab">Cab</button><button id="ext">External</button><span id="t">Tap a roller door</span></div>
 <div id="panel"></div>
 <div id="yes"><svg viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="16" fill="#1fbf4a"/><path d="M26 52l16 16 32-36" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="big">YES</div></div>
-<div id="hud" style="display:none"><div id="hq"></div><div id="hb"><button id="hhint">Hint</button><button id="hshow">I can't find it – show me where</button><button id="hexit">Exit</button></div><div id="hmsg"></div></div>
+<div id="hud" style="display:none"><div id="hq"></div><div id="hb"><button id="hhint">Hint</button><button id="hshow">I can't find it – show me where</button><button id="zf2">Zoom to fit</button><button id="hexit">Exit</button></div><div id="hmsg"></div></div>
 <div id="menu" class="modal"><div class="card"><h2>I Spy</h2><p>10 items. Open the right locker, then tap the item.</p><button id="mE">Go easy on me</button><button id="mH">I'm ready for the harder to find items</button><button id="mC">Cancel</button></div></div>
 <div id="end" class="modal"><div class="card" id="endc"></div></div>
 <div id="ov"><div id="ovwrap"><div id="ovin"><img id="ovimg" alt=""><div id="ovbox"></div></div></div>
@@ -63,7 +63,7 @@ const cv=document.getElementById('c');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;
 const S=new THREE.Scene();S.background=new THREE.Color(0xcfe0f0);
 const cam=new THREE.PerspectiveCamera(40,1,.1,200);
-const OC=new THREE.OrbitControls(cam,cv);OC.enableDamping=true;OC.maxPolarAngle=Math.PI*.495;OC.minDistance=4;OC.maxDistance=30;
+const OC=new THREE.OrbitControls(cam,cv);OC.enableDamping=true;OC.maxPolarAngle=Math.PI*.495;OC.minDistance=3;OC.maxDistance=40;OC.zoomSpeed=.35;
 function reset(){cam.position.set(-9,3.8,9);OC.target.set(0,1.5,0);OC.update()}reset();
 S.add(new THREE.HemisphereLight(0xffffff,0x667788,1));
 const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(5,10,6);S.add(dl);
@@ -185,31 +185,37 @@ function tap(x,e){if(hitsAt(ovl,x[0],x[1]).some(i=>i.id===cq.id))return found();
  RS.wt++;const m=mk('div','','xm');m.style.cssText='left:'+x[0]*100+'%;top:'+x[1]*100+'%';$('ovbox').appendChild(m);setTimeout(()=>m.remove(),700);
  say(RS.wt>=3&&!RS.hint?'Stuck? Try the Hint button.':'Not that one, keep looking.')}
 function yes(){const y=$('yes');y.classList.remove('on');void y.offsetWidth;y.classList.add('on');setTimeout(()=>y.classList.remove('on'),1800)}
-function found(){yes();RS.status=(RS.wl.length||RS.wt||RS.hint)?'assisted':'clean';G.res.push(RS);say('\u2714 Found it: '+cq.name);closeOv();setTimeout(nextQ,900)}
+function found(){yes();RS.status=RS.hint?'assisted':'clean';G.res.push(RS);say('\u2714 Found it: '+cq.name);closeOv();setTimeout(nextQ,900)}
 function nextQ(){qi++;if(qi>=Q.length)return endGame();cq=Q[qi];RS={it:cq,wl:[],wt:0,hint:false,status:''};
  $('hq').textContent='('+(qi+1)+'/'+Q.length+') I spy: '+cq.name;say('');$('hhint').disabled=$('hshow').disabled=false;
- LOCKERS.forEach(l=>l.goal=0);reset()}
-function startGame(lv){const p=ITEMS.filter(i=>i.b&&i.lv===lv).sort(()=>Math.random()-.5);Q=p.slice(0,10);
+ LOCKERS.forEach(l=>l.goal=0)}
+function startGame(lv){const p=ITEMS.filter(i=>i.b&&i.lv===lv).sort(()=>Math.random()-.5);Q=[];let pv=null;while(Q.length<10&&p.length){let ix=p.findIndex(i=>i.l!==pv);if(ix<0)ix=0;const it=p.splice(ix,1)[0];Q.push(it);pv=it.l}
  if(!Q.length){alert('No items');return}G.on=1;G.res=[];qi=-1;document.body.classList.add('g');$('bar').style.display='none';$('panel').style.display='none';$('hud').style.display='block';$('menu').style.display='none';nextQ()}
 $('hhint').onclick=()=>{if(!cq||reveal)return;RS.hint=true;say('Hint: it is in the '+LK(cq.l).name+'.')};
 $('hshow').onclick=()=>{if(!cq||reveal)return;RS.status='shown';G.res.push(RS);$('hhint').disabled=$('hshow').disabled=true;
  const l=LK(cq.l);if(ovl)$('ov').style.display='none';LOCKERS.forEach(x=>x.goal=0);ovl=null;l.goal=1;fly(l);
  setTimeout(()=>{reveal=true;showOv(l,cq);say(cq.name+(cq.in?' is inside the '+cq.in:' is here')+'.')},1500)};
 $('hexit').onclick=()=>{exitGame()};
-function exitGame(){G.on=0;document.body.classList.remove('g');$('hud').style.display='none';$('end').style.display='none';$('bar').style.display='flex';$('ov').style.display='none';ovl=null;reveal=false;LOCKERS.forEach(l=>l.goal=0);reset()}
+function exitGame(){G.on=0;document.body.classList.remove('g');$('hud').style.display='none';$('end').style.display='none';$('bar').style.display='flex';$('ov').style.display='none';ovl=null;reveal=false;LOCKERS.forEach(l=>l.goal=0)}
 $('ovclose').onclick=closeOv;
 function endGame(){$('hud').style.display='none';const c=$('endc');c.innerHTML='';const pts={clean:2,assisted:1,shown:0},sc=G.res.reduce((a,r)=>a+pts[r.status],0);
  c.appendChild(mk('h2','Score: '+sc+' / '+G.res.length*2));
- const lb={clean:'Found first go',assisted:'Found, with help',shown:'Shown'};
- G.res.forEach(r=>c.appendChild(mk('div',(r.status==='clean'?'\u2705 ':r.status==='assisted'?'\uD83D\uDFE1 ':'\u274C ')+r.it.name+' \u2013 '+lb[r.status],'er')));
+ const lb={clean:'Found',assisted:'Found with a hint',shown:'Shown'};
+ G.res.forEach(r=>c.appendChild(mk('div',(r.status==='clean'?'\u2705 ':r.status==='assisted'?'\uD83D\uDFE1 ':'\u274C ')+r.it.name+' \u2013 '+lb[r.status]+(r.wl.length?' ('+r.wl.length+' locker'+(r.wl.length>1?'s':'')+' searched first)':''),'er')));
  const L=G.res.filter(r=>r.status!=='clean');
  if(L.length){c.appendChild(mk('h3','Learning points'));L.forEach(r=>{const d=mk('div','','lc'),l=LK(r.it.l),cv=document.createElement('canvas'),im=new Image();
   im.onload=()=>{const w=260,h=w*im.height/im.width;cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(im,0,0,w,h);if(r.it.b){x.strokeStyle='#ffd400';x.lineWidth=3;x.strokeRect(r.it.b[0]*w,r.it.b[1]*h,r.it.b[2]*w,r.it.b[3]*h)}};im.src=l.photo;d.appendChild(cv);
   const t=mk('div');t.appendChild(mk('b',r.it.name));
-  [l.name+(r.it.in?' \u2013 inside the '+r.it.in:''),r.status==='shown'?'You asked to be shown':'',r.hint?'Needed a hint':'',r.wl.length?'Wrong lockers opened: '+r.wl.join(', '):'',r.wt?'Wrong taps: '+r.wt:''].filter(Boolean).forEach(s=>t.appendChild(mk('div',s)));
+  [l.name+(r.it.in?' \u2013 inside the '+r.it.in:''),r.status==='shown'?'You asked to be shown':'',r.hint?'Needed a hint':'',r.wl.length?r.wl.length+' locker'+(r.wl.length>1?'s':'')+' searched before the correct locker was opened ('+r.wl.join(', ')+')':'',r.wt?'Wrong taps: '+r.wt:''].filter(Boolean).forEach(s=>t.appendChild(mk('div',s)));
   d.appendChild(t);c.appendChild(d)})}
  const a=mk('button','Play again');a.onclick=()=>{$('end').style.display='none';exitGame();$('menu').style.display='flex'};
  const b=mk('button','Back to exploring');b.onclick=exitGame;c.appendChild(a);c.appendChild(b);$('end').style.display='flex'}
+function fitAll(){const c=new THREE.Vector3(0,1.65,0),dir=cam.position.clone().sub(OC.target).normalize(),pts=[];
+ for(const x of[-4.33,4.33])for(const y of[0,3.3])for(const z of[-1.28,1.28])pts.push(new THREE.Vector3(x,y,z));
+ const q=cam.clone(),ok=d=>{q.position.copy(c).addScaledVector(dir,d);q.lookAt(c);q.updateMatrixWorld(true);return pts.every(p=>{const v=p.clone().project(q);return Math.abs(v.x)<=.95&&Math.abs(v.y)<=.9&&v.z<1})};
+ let lo=2,hi=80;for(let i=0;i<40;i++){const m=(lo+hi)/2;ok(m)?hi=m:lo=m}
+ flyTo={t:c,c:c.clone().addScaledVector(dir,hi),n:70}}
+$('zf').onclick=$('zf2').onclick=fitAll;
 $('gm').onclick=()=>$('menu').style.display='flex';$('mC').onclick=()=>$('menu').style.display='none';
 $('mE').onclick=()=>startGame('e');$('mH').onclick=()=>startGame('h');
 // ---- hidden edit mode: tap the top-right hint text 7 times quickly, or open the page with #edit ----
