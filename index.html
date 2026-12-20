@@ -22,6 +22,7 @@ button{background:var(--card);color:var(--fg);border:1px solid #8884;border-radi
 #isb{background:#1f9d55;color:#fff;border-color:#1f9d55;font-weight:700;box-shadow:0 2px 8px #1f9d5566}#sq{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:8px;border:1px solid #8886;background:var(--bg);color:var(--fg)}#sl{max-height:50vh;overflow:auto;margin:6px 0;border-top:1px solid #8883}.sr{padding:9px 6px;border-bottom:1px solid #8883;cursor:pointer}.sr:active{background:#1f9d5533}.sr small{display:block;opacity:.7;font-size:12px;margin-top:1px}#scnt{font-size:12px;opacity:.7;margin:4px 0}#ovcap{display:none;background:var(--card);color:var(--fg);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:14px}#edb{display:none;font-size:13px}#edbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 52px);left:8px;right:8px;display:none;gap:8px;align-items:center;flex-wrap:wrap;background:#d4240f;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;z-index:25}#ov.ed{padding-top:calc(env(safe-area-inset-top,0px) + 112px)}#edbar button,#edbar select{padding:5px 9px;font-size:13px;background:#fff;color:#111;border:0;border-radius:6px}#eds{font-weight:700}.edh2{opacity:.9;font-size:12px}
 #edp{display:none;background:var(--card);color:var(--fg);padding:8px;border-radius:8px;margin-top:6px;font-size:13px}#edp .edr{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:5px 0}#edp input[type=text],#edp select{flex:1;min-width:0;font-size:14px;padding:6px;background:var(--bg);color:var(--fg);border:1px solid #8886;border-radius:6px}#edp button{padding:7px 10px;font-size:13px}.edt{font-size:12px;opacity:.85}#edmsg{font-size:12px;color:#1f9d55;font-weight:700}
 @media (min-width:900px){#ov.ed{padding-top:calc(env(safe-area-inset-top,0px) + 64px)}#ov.ed[style*="flex"]{display:grid!important;grid-template-columns:1fr 400px;grid-template-rows:auto 1fr auto;gap:8px 12px}#ov.ed #ovwrap{grid-column:1;grid-row:1/4}#ov.ed #ovcap{grid-column:2;grid-row:1}#ov.ed #edp{grid-column:2;grid-row:2;overflow:auto;margin:0}#ov.ed #ovclose{grid-column:2;grid-row:3;margin:0}#ov.ed #ovimg{max-width:calc(100vw - 440px)}}
+#panel li.loc{cursor:pointer;padding:3px 0}#panel li.loc:hover{color:var(--ac)}#panel li.on{background:#ffd400;color:#000!important;border-radius:4px;font-weight:700}#panel li.none:after{content:' \2013  spot not mapped yet';opacity:.6;font-size:11px;font-weight:400}
 #yes{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}#yes.on{display:flex;animation:yes 1.8s ease-out forwards}#yes svg{width:min(26vw,130px);height:auto;filter:drop-shadow(0 4px 14px #0007)}#yes .big{font:900 min(30vw,160px)/1 system-ui,sans-serif;color:#1fbf4a;text-shadow:0 4px 24px #000a,0 0 2px #fff}@keyframes yes{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.1)}28%{transform:scale(1)}60%{opacity:1}100%{opacity:0}}</style></head><body>
 <canvas id="c"></canvas>
 <div id="bar"><button id="oa">Open all</button><button id="ca">Close all</button><button id="rv">Reset view</button><button id="zf">Zoom to fit</button><button id="gm">🔎 I Spy</button><button id="isb">🔍 Item Search</button><button id="cab">Cab</button><button id="edb">✏️ Edit</button><button id="ext">External</button><span id="t">Tap a roller door</span></div>
@@ -108,7 +109,7 @@ function cavity(l,w,hh){
  const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*hh/w);const x=c.getContext('2d');
  x.fillStyle='#2a2d31';x.fillRect(0,0,c.width,c.height);x.fillStyle='#aab';x.font='bold 28px sans-serif';x.textAlign='center';x.fillText(l.name,c.width/2,44);
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
- if(l.photo)TL.load(l.photo,im=>{const I=im.image,k=Math.max(c.width/I.width,c.height/I.height),dw=I.width*k,dh=I.height*k;if(l.fit)x.drawImage(I,0,0,c.width,c.height);else x.drawImage(I,(c.width-dw)/2,(c.height-dh)/2,dw,dh);t.needsUpdate=true});
+ if(l.photo)TL.load(l.photo,im=>{const I=im.image;l.pw=I.width;l.ph=I.height;const k=Math.max(c.width/I.width,c.height/I.height),dw=I.width*k,dh=I.height*k;if(l.fit)x.drawImage(I,0,0,c.width,c.height);else x.drawImage(I,(c.width-dw)/2,(c.height-dh)/2,dw,dh);t.needsUpdate=true});
  return t}
 Object.entries(FACES).forEach(([k,f])=>{
  const [cx,cy,cw,ch]=f.c,sc=cw/f.w,h=f.h||ch/sc,sy=ch/h;
@@ -136,9 +137,9 @@ Object.entries(FACES).forEach(([k,f])=>{
 var G={on:0,edit:0};const panel=document.getElementById('panel');let cur=null,flyTo=null,TW=null;
 function fly(l){const p=new THREE.Vector3(),n=new THREE.Vector3();l.cav.getWorldPosition(p);l.cav.getWorldDirection(n);flyTo={t:p,c:p.clone().addScaledVector(n,3.4),n:70}}
 function show(l){cur=l;if(!l||!l.goal){panel.style.display='none';return}
- panel.innerHTML='<h3></h3><ul></ul><div style="font-size:11px;opacity:.7;margin-top:6px">'+(l.door?'Tap the door to close':l.rect?'Tap the top strip to close':'Tap empty space to dismiss')+'</div>';
+ panel.innerHTML='<h3></h3><ul></ul><div style="font-size:11px;opacity:.7;margin-top:6px">'+(l.door?'Tap the door to close':l.rect?'Tap the top strip to close':'Tap empty space to dismiss')+(l.cav&&l.items&&l.items.length?'<br>Tap an item to see where it is stored':'')+'</div>';
  panel.querySelector('h3').textContent=l.name;
- l.items.forEach(i=>{const li=document.createElement('li');li.textContent=i;panel.querySelector('ul').appendChild(li)});
+ l.items.forEach(i=>{const li=document.createElement('li');li.textContent=i;li.className='loc';panel.querySelector('ul').appendChild(li)});
  panel.style.display='block'}
 const ray=new THREE.Raycaster(),m=new THREE.Vector2();let down=null;
 function pick(e){const r=cv.getBoundingClientRect();m.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(m,cam);return ray.intersectObjects(shutters).filter(h=>h.object.userData.h||h.object.userData.l.door||!h.object.userData.l.goal)[0]}
@@ -330,4 +331,24 @@ function isGo(e){$('sm').style.display='none';if(G.on)return;
     cp.appendChild(mk('div',l.name+(e.kit?' \u2013 inside the '+e.kit:'')+(e.item&&boxesOf(e.item).length?'':' \u2013 exact spot not mapped yet, but it is in this locker')));cp.style.display='block'},350))}))}
 $('isb').onclick=()=>{isBuild();$('sq').value='';isRender();$('sm').style.display='flex';try{$('sq').focus()}catch(x){}};
 $('sq').addEventListener('input',isRender);$('sx').onclick=()=>$('sm').style.display='none';
+
+// ---- tap an item in the contents list: its stored location flashes for 2.5 s ----
+let hlM=null,hlT=0;
+function hlClear(){clearTimeout(hlT);if(hlM){hlM.forEach(m=>{if(m.parent)m.parent.remove(m);m.material.map.dispose();m.material.dispose();m.geometry.dispose()});hlM=null}document.querySelectorAll('#panel li.on').forEach(x=>x.classList.remove('on'))}
+function hlItem(l,text,li){hlClear();
+ const it=ITEMS.find(i=>i.l===l.id&&nrm(i.name)===nrm(text)&&boxesOf(i).length);
+ if(!it||!l.cav||!l.pw){li.classList.add('none');setTimeout(()=>li.classList.remove('none'),2500);return}
+ const p=new THREE.Vector3();l.cav.getWorldPosition(p);if(!l.door&&cam.position.distanceTo(p)>5.5)fly(l);
+ const pg=l.cav.geometry.parameters,w=pg.width,hh=pg.height,CW=512,CH=Math.round(512*hh/w);let dw=CW,dh=CH,ox=0,oy=0;
+ if(!l.fit){const k=Math.max(CW/l.pw,CH/l.ph);dw=l.pw*k;dh=l.ph*k;ox=(CW-dw)/2;oy=(CH-dh)/2}
+ hlM=boxesOf(it).map(b=>{const a0=Math.max(0,(ox+b[0]*dw)/CW),b0=Math.max(0,(oy+b[1]*dh)/CH),a1=Math.min(1,(ox+(b[0]+b[2])*dw)/CW),b1=Math.min(1,(oy+(b[1]+b[3])*dh)/CH);
+  if(a1<=a0||b1<=b0)return null;const bw=(a1-a0)*w,bh=(b1-b0)*hh,c=document.createElement('canvas');c.width=128;c.height=Math.max(16,Math.min(512,Math.round(128*bh/bw)));
+  const x=c.getContext('2d');x.fillStyle='rgba(255,212,0,.28)';x.fillRect(0,0,c.width,c.height);x.strokeStyle='#ffd400';x.lineWidth=8;x.strokeRect(4,4,c.width-8,c.height-8);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(bw,bh),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  m.renderOrder=10;m.position.set(((a0+a1)/2-.5)*w,(.5-(b0+b1)/2)*hh,.006);l.cav.add(m);return m}).filter(Boolean);
+ if(!hlM.length){hlM=null;li.classList.add('none');setTimeout(()=>li.classList.remove('none'),2500);return}
+ li.classList.add('on');const t0=performance.now(),mine=hlM;
+ (function pulse(){if(hlM!==mine)return;const e=performance.now()-t0;if(e>2500||!l.goal){hlClear();return}mine.forEach(m=>m.material.opacity=.75+.25*Math.sin(e/100));requestAnimationFrame(pulse)})();
+ hlT=setTimeout(hlClear,2500)}
+panel.addEventListener('click',e=>{const li=e.target.closest('li.loc');if(li&&cur)hlItem(cur,li.textContent,li)});
 </script></body></html>
